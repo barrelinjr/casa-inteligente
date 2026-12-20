@@ -1,110 +1,257 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Casa Inteligente - Simulador</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa Inteligente v3 — Digital Twin & BMS</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
-    <h1>🏠 Casa Inteligente</h1>
+    <div class="brand">
+      <h1>🏠 Casa Inteligente <span class="badge">v3.0 Digital Twin</span></h1>
+      <span id="houseModeBadge" class="mode-badge">Modo: Casa</span>
+    </div>
+    <div class="kpis" id="kpiBar">
+      <div class="kpi"><span>Ativos</span><strong id="kpiActive">0</strong></div>
+      <div class="kpi"><span>Potência</span><strong id="kpiPower">0 W</strong></div>
+      <div class="kpi"><span>Custo/h</span><strong id="kpiCost">R$ 0,00</strong></div>
+      <div class="kpi"><span>Temp. Média</span><strong id="kpiTemp">--°C</strong></div>
+      <div class="kpi"><span>Alertas</span><strong id="kpiAlerts">0</strong></div>
+    </div>
     <div class="controls">
-      <button id="btnVoice" class="btn-voice">🎤 Comando de Voz</button>
-      <button id="btnAllOff" class="btn-off">⏻ Tudo Desligado</button>
-      <span id="clock" class="clock">--:--</span>
+      <select id="simSpeed" title="Velocidade da simulação">
+        <option value="1">⏱ x1</option>
+        <option value="10">⏱ x10</option>
+        <option value="60">⏱ x60</option>
+      </select>
+      <button id="btnVoice" class="btn-voice">🎤 Voz</button>
+      <button id="btnAllOff" class="btn-off">⏻ Tudo Off</button>
+      <button id="btnPanic" class="btn-danger">🚨 Pânico</button>
+      <button id="btnExport" class="btn-secondary">💾</button>
+      <button id="btnImport" class="btn-secondary">📂</button>
+      <input type="file" id="fileImport" accept=".json" hidden />
+      <span id="clock" class="clock">--:--:--</span>
     </div>
   </header>
 
   <main class="layout">
-    <!-- ===== MAPA DA CASA (SVG) ===== -->
+    <!-- Planta / Digital Twin -->
     <section class="house-panel">
-      <svg id="houseSvg" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg">
-        <!-- Estrutura externa -->
-        <rect x="40" y="60" width="820" height="520" fill="#1e293b" stroke="#334155" stroke-width="4" rx="8"/>
-        <!-- Divisórias -->
-        <line x1="40" y1="320" x2="520" y2="320" stroke="#334155" stroke-width="4"/>
-        <line x1="520" y1="60" x2="520" y2="580" stroke="#334155" stroke-width="4"/>
-        <line x1="700" y1="60" x2="700" y2="320" stroke="#334155" stroke-width="4"/>
-        <line x1="40" y1="420" x2="520" y2="420" stroke="#334155" stroke-width="4"/>
-        <line x1="700" y1="420" x2="860" y2="420" stroke="#334155" stroke-width="4"/>
-
-        <!-- Rótulos dos cômodos -->
-        <text x="280" y="95" class="room-label">🛋️ Sala</text>
-        <text x="120" y="360" class="room-label">🍳 Cozinha</text>
-        <text x="740" y="95" class="room-label">🛏️ Quarto</text>
-        <text x="740" y="450" class="room-label">🚿 Banheiro</text>
-        <text x="280" y="460" class="room-label">🚗 Garagem</text>
-
-        <!-- ===== SALA ===== -->
-        <g id="sala" class="room">
-          <circle id="luz-sala" class="device luz" cx="180" cy="160" r="18" data-device="luz-sala"/>
-          <rect id="tv-sala" class="device tela" x="330" y="140" width="70" height="40" rx="4" data-device="tv-sala"/>
-          <rect id="ar-sala" class="device ar" x="420" y="80" width="60" height="20" rx="4" data-device="ar-sala"/>
-          <rect id="cortina-sala" class="device cortina" x="60" y="120" width="20" height="60" data-device="cortina-sala"/>
-        </g>
-
-        <!-- ===== COZINHA ===== -->
-        <g id="cozinha" class="room">
-          <circle id="luz-cozinha" class="device luz" cx="120" cy="380" r="16" data-device="luz-cozinha"/>
-          <rect id="microondas" class="device eletro" x="60" y="290" width="55" height="35" rx="4" data-device="microondas"/>
-          <rect id="geladeira" class="device eletro" x="200" y="270" width="45" height="70" rx="4" data-device="geladeira"/>
-          <circle id="cafeteira" class="device eletro" cx="290" cy="300" r="14" data-device="cafeteira"/>
-          <rect id="fogao" class="device eletro" x="340" y="290" width="60" height="40" rx="4" data-device="fogao"/>
-          <rect id="coifa" class="device eletro" x="340" y="250" width="60" height="18" rx="4" data-device="coifa"/>
-          <circle id="torneira" class="device agua" cx="450" cy="300" r="10" data-device="torneira"/>
-        </g>
-
-        <!-- ===== QUARTO ===== -->
-        <g id="quarto" class="room">
-          <circle id="luz-quarto" class="device luz" cx="760" cy="160" r="16" data-device="luz-quarto"/>
-          <rect id="ar-quarto" class="device ar" x="720" y="100" width="60" height="18" rx="4" data-device="ar-quarto"/>
-          <rect id="cortina-quarto" class="device cortina" x="830" y="120" width="18" height="60" data-device="cortina-quarto"/>
-          <rect id="tv-quarto" class="device tela" x="730" y="220" width="55" height="32" rx="3" data-device="tv-quarto"/>
-          <circle id="abajur" class="device luz" cx="820" cy="250" r="12" data-device="abajur"/>
-        </g>
-
-        <!-- ===== BANHEIRO ===== -->
-        <g id="banheiro" class="room">
-          <circle id="luz-banheiro" class="device luz" cx="760" cy="500" r="14" data-device="luz-banheiro"/>
-          <rect id="chuveiro" class="device agua" x="720" y="440" width="30" height="30" rx="4" data-device="chuveiro"/>
-          <circle id="torneira-banh" class="device agua" cx="810" cy="470" r="10" data-device="torneira-banh"/>
-          <rect id="espelho" class="device" x="820" y="440" width="25" height="40" data-device="espelho"/>
-        </g>
-
-        <!-- ===== GARAGEM ===== -->
-        <g id="garagem" class="room">
-          <circle id="luz-garagem" class="device luz" cx="280" cy="520" r="14" data-device="luz-garagem"/>
-          <rect id="portao" class="device porta" x="120" y="490" width="80" height="50" rx="3" data-device="portao"/>
-          <rect id="carregador" class="device eletro" x="420" y="500" width="40" height="30" rx="4" data-device="carregador"/>
-        </g>
-
-        <!-- Indicadores de status flutuantes -->
-        <g id="statusLayer"></g>
-      </svg>
+      <div class="canvas-toolbar">
+        <button id="btnAddRoom" class="btn-primary">➕ Cômodo</button>
+        <button id="btnAddDevice" class="btn-primary">➕ Dispositivo</button>
+        <button id="btnToggleEnergy" class="btn-secondary">⚡ Fluxo de Energia</button>
+        <button id="btnResetView" class="btn-secondary">🎯 Resetar Vista</button>
+        <span class="hint">Arraste o fundo para mover • Roda do mouse para zoom • Clique no dispositivo para controlar</span>
+      </div>
+      <div id="svgContainer" class="svg-container"></div>
     </section>
 
-    <!-- ===== PAINEL DE CONTROLES ===== -->
+    <!-- Painel Lateral -->
     <aside class="control-panel">
-      <div class="search-box">
-        <input type="text" id="searchDevice" placeholder="🔍 Buscar dispositivo...">
+      <div class="tabs">
+        <button class="tab active" data-tab="devices">Dispositivos</button>
+        <button class="tab" data-tab="rooms">Cômodos</button>
+        <button class="tab" data-tab="scenes">Cenas</button>
+        <button class="tab" data-tab="rules">Regras</button>
+        <button class="tab" data-tab="energy">Energia</button>
+        <button class="tab" data-tab="logs">Logs</button>
+        <button class="tab" data-tab="config">Config</button>
       </div>
-      <div id="deviceList" class="device-list"></div>
+
+      <!-- Dispositivos -->
+      <div id="tab-devices" class="tab-content active">
+        <div class="search-box">
+          <input type="text" id="searchDevice" placeholder="🔍 Buscar por nome, cômodo ou tipo..." />
+        </div>
+        <div id="deviceList" class="device-list"></div>
+      </div>
+
+      <!-- Cômodos -->
+      <div id="tab-rooms" class="tab-content">
+        <div id="roomList" class="device-list"></div>
+      </div>
+
+      <!-- Cenas -->
+      <div id="tab-scenes" class="tab-content">
+        <div id="sceneList" class="device-list"></div>
+        <button id="btnAddScene" class="btn-primary full-width">➕ Nova Cena</button>
+      </div>
+
+      <!-- Regras -->
+      <div id="tab-rules" class="tab-content">
+        <div id="ruleList" class="device-list"></div>
+        <button id="btnAddRule" class="btn-primary full-width">➕ Nova Regra</button>
+      </div>
+
+      <!-- Energia -->
+      <div id="tab-energy" class="tab-content">
+        <div class="energy-summary" id="energySummary"></div>
+        <canvas id="energyChart" width="320" height="140"></canvas>
+        <div class="solar-controls">
+          <label>Geração Solar (W): <input type="range" id="solarGen" min="0" max="6000" step="100" value="1200"></label>
+          <span id="solarLabel">1200 W</span>
+        </div>
+        <div id="energyByRoom" class="device-list"></div>
+      </div>
+
+      <!-- Logs -->
+      <div id="tab-logs" class="tab-content">
+        <div class="log-filters">
+          <button class="btn-secondary" data-logfilter="all">Todos</button>
+          <button class="btn-secondary" data-logfilter="info">Info</button>
+          <button class="btn-secondary" data-logfilter="warn">Alerta</button>
+          <button class="btn-secondary" data-logfilter="rule">Regra</button>
+        </div>
+        <div id="logList" class="log-list"></div>
+      </div>
+
+      <!-- Config -->
+      <div id="tab-config" class="tab-content">
+        <div class="config-section">
+          <label>Modo Global da Casa:
+            <select id="houseMode">
+              <option value="home">🏠 Casa</option>
+              <option value="away">🚶 Ausente</option>
+              <option value="vacation">✈️ Férias (simular presença)</option>
+              <option value="night">🌙 Noturno</option>
+              <option value="cinema">🎬 Cinema</option>
+              <option value="party">🎉 Festa</option>
+              <option value="eco">🌱 Eco / Economia</option>
+            </select>
+          </label>
+          <label>Tarifa de Energia (R$/kWh): <input type="number" id="tariff" step="0.01" value="0.85"></label>
+          <label>Limite de Alerta de Potência (W): <input type="number" id="powerAlertLimit" step="100" value="5000"></label>
+          <label>Resposta por voz (TTS): <input type="checkbox" id="ttsEnabled" checked></label>
+          <label>Simulação de sensores automáticos: <input type="checkbox" id="sensorSim" checked></label>
+          <hr />
+          <button id="btnSaveTemplate" class="btn-primary full-width">💾 Salvar Template</button>
+          <button id="btnLoadDefault" class="btn-secondary full-width">🔄 Restaurar Padrão</button>
+          <button id="btnClearLogs" class="btn-secondary full-width">🧹 Limpar Logs</button>
+        </div>
+      </div>
     </aside>
   </main>
 
-  <!-- Toast de feedback -->
-  <div id="toast" class="toast"></div>
+  <!-- Modais -->
+  <div id="modalRoom" class="modal hidden">
+    <div class="modal-content">
+      <h2>➕ Adicionar / Editar Cômodo</h2>
+      <input type="hidden" id="roomEditId" />
+      <label>Nome: <input type="text" id="roomName" placeholder="Ex: Escritório" /></label>
+      <label>Ícone: <input type="text" id="roomIcon" value="🏠" maxlength="2" /></label>
+      <div class="row">
+        <label>X: <input type="number" id="roomX" value="40" /></label>
+        <label>Y: <input type="number" id="roomY" value="40" /></label>
+        <label>Largura: <input type="number" id="roomW" value="260" /></label>
+        <label>Altura: <input type="number" id="roomH" value="180" /></label>
+      </div>
+      <div class="modal-actions">
+        <button id="saveRoom" class="btn-primary">Salvar</button>
+        <button class="btn-close" data-close="modalRoom">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
-  <!-- Modal de voz -->
+  <div id="modalDevice" class="modal hidden">
+    <div class="modal-content">
+      <h2>➕ Adicionar / Editar Dispositivo</h2>
+      <input type="hidden" id="devEditId" />
+      <label>Nome: <input type="text" id="devName" placeholder="Ex: Luz do Escritório" /></label>
+      <label>Cômodo: <select id="devRoom"></select></label>
+      <label>Tipo:
+        <select id="devType">
+          <option value="luz">💡 Luz (Dimmer + RGB)</option>
+          <option value="tela">📺 TV / Tela</option>
+          <option value="ar">❄️ Climatização</option>
+          <option value="eletro">🔌 Eletrodoméstico</option>
+          <option value="agua">🚰 Água / Irrigação</option>
+          <option value="cortina">🪟 Cortina / Persianas</option>
+          <option value="porta">🚪 Portão / Fechadura</option>
+          <option value="sensor-temp">🌡️ Sensor Temperatura</option>
+          <option value="sensor-lux">☀️ Sensor Luminosidade</option>
+          <option value="sensor-presenca">📡 Sensor Presença</option>
+          <option value="sensor-fumaca">🔥 Sensor Fumaça/Gás</option>
+          <option value="sensor-porta">🚪 Sensor Porta/Janela</option>
+          <option value="solar">☀️ Painel Solar</option>
+          <option value="carro">🚗 Carregador EV</option>
+        </select>
+      </label>
+      <label>Potência (W): <input type="number" id="devPower" value="60" min="0" /></label>
+      <div class="row">
+        <label>Pos X: <input type="number" id="devX" value="40" /></label>
+        <label>Pos Y: <input type="number" id="devY" value="60" /></label>
+      </div>
+      <div class="modal-actions">
+        <button id="saveDevice" class="btn-primary">Salvar</button>
+        <button class="btn-close" data-close="modalDevice">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalScene" class="modal hidden">
+    <div class="modal-content">
+      <h2>🎬 Nova Cena</h2>
+      <label>Nome da Cena: <input type="text" id="sceneName" placeholder="Ex: Modo Cinema" /></label>
+      <div id="sceneActionsList" class="scene-actions"></div>
+      <button id="addSceneAction" class="btn-secondary">➕ Adicionar Ação</button>
+      <div class="modal-actions">
+        <button id="saveScene" class="btn-primary">Salvar</button>
+        <button class="btn-close" data-close="modalScene">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRule" class="modal hidden">
+    <div class="modal-content">
+      <h2>⚙️ Nova Automação (Regra)</h2>
+      <label>Nome: <input type="text" id="ruleName" placeholder="Ex: Luz acende com presença" /></label>
+      <label>SE (Sensor/Dispositivo): <select id="ruleSensor"></select></label>
+      <label>Condição:
+        <select id="ruleCond">
+          <option value="on">Estiver LIGADO</option>
+          <option value="off">Estiver DESLIGADO</option>
+          <option value="gt">Valor Maior que (>)</option>
+          <option value="lt">Valor Menor que (<)</option>
+        </select>
+      </label>
+      <label>Valor de referência: <input type="number" id="ruleVal" value="25" step="0.1" /></label>
+      <label>ENTÃO (Ação): <select id="ruleAction"></select></label>
+      <label>Ação:
+        <select id="ruleActionState">
+          <option value="on">Ligar</option>
+          <option value="off">Desligar</option>
+          <option value="toggle">Alternar</option>
+        </select>
+      </label>
+      <label>Atraso (segundos): <input type="number" id="ruleDelay" value="0" min="0" /></label>
+      <div class="modal-actions">
+        <button id="saveRule" class="btn-primary">Salvar</button>
+        <button class="btn-close" data-close="modalRule">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalDeviceControl" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="ctrlTitle">Controle</h2>
+      <div id="ctrlBody"></div>
+      <div class="modal-actions">
+        <button class="btn-close" data-close="modalDeviceControl">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="voiceModal" class="modal hidden">
     <div class="modal-content">
       <h2>🎤 Ouvindo...</h2>
-      <p id="voiceText">Diga: "acender luz da cozinha"</p>
+      <p id="voiceText">Diga o comando...</p>
       <button id="closeVoice" class="btn-close">Fechar</button>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <div id="toast" class="toast"></div>
+  <script src="script.js" defer></script>
 </body>
 </html>
