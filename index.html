@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casa Inteligente - Simulador</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>🏠 Casa Inteligente</h1>
+    <div class="controls">
+      <button id="btnVoice" class="btn-voice">🎤 Comando de Voz</button>
+      <button id="btnAllOff" class="btn-off">⏻ Tudo Desligado</button>
+      <span id="clock" class="clock">--:--</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ===== MAPA DA CASA (SVG) ===== -->
+    <section class="house-panel">
+      <svg id="houseSvg" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg">
+        <!-- Estrutura externa -->
+        <rect x="40" y="60" width="820" height="520" fill="#1e293b" stroke="#334155" stroke-width="4" rx="8"/>
+        <!-- Divisórias -->
+        <line x1="40" y1="320" x2="520" y2="320" stroke="#334155" stroke-width="4"/>
+        <line x1="520" y1="60" x2="520" y2="580" stroke="#334155" stroke-width="4"/>
+        <line x1="700" y1="60" x2="700" y2="320" stroke="#334155" stroke-width="4"/>
+        <line x1="40" y1="420" x2="520" y2="420" stroke="#334155" stroke-width="4"/>
+        <line x1="700" y1="420" x2="860" y2="420" stroke="#334155" stroke-width="4"/>
+
+        <!-- Rótulos dos cômodos -->
+        <text x="280" y="95" class="room-label">🛋️ Sala</text>
+        <text x="120" y="360" class="room-label">🍳 Cozinha</text>
+        <text x="740" y="95" class="room-label">🛏️ Quarto</text>
+        <text x="740" y="450" class="room-label">🚿 Banheiro</text>
+        <text x="280" y="460" class="room-label">🚗 Garagem</text>
+
+        <!-- ===== SALA ===== -->
+        <g id="sala" class="room">
+          <circle id="luz-sala" class="device luz" cx="180" cy="160" r="18" data-device="luz-sala"/>
+          <rect id="tv-sala" class="device tela" x="330" y="140" width="70" height="40" rx="4" data-device="tv-sala"/>
+          <rect id="ar-sala" class="device ar" x="420" y="80" width="60" height="20" rx="4" data-device="ar-sala"/>
+          <rect id="cortina-sala" class="device cortina" x="60" y="120" width="20" height="60" data-device="cortina-sala"/>
+        </g>
+
+        <!-- ===== COZINHA ===== -->
+        <g id="cozinha" class="room">
+          <circle id="luz-cozinha" class="device luz" cx="120" cy="380" r="16" data-device="luz-cozinha"/>
+          <rect id="microondas" class="device eletro" x="60" y="290" width="55" height="35" rx="4" data-device="microondas"/>
+          <rect id="geladeira" class="device eletro" x="200" y="270" width="45" height="70" rx="4" data-device="geladeira"/>
+          <circle id="cafeteira" class="device eletro" cx="290" cy="300" r="14" data-device="cafeteira"/>
+          <rect id="fogao" class="device eletro" x="340" y="290" width="60" height="40" rx="4" data-device="fogao"/>
+          <rect id="coifa" class="device eletro" x="340" y="250" width="60" height="18" rx="4" data-device="coifa"/>
+          <circle id="torneira" class="device agua" cx="450" cy="300" r="10" data-device="torneira"/>
+        </g>
+
+        <!-- ===== QUARTO ===== -->
+        <g id="quarto" class="room">
+          <circle id="luz-quarto" class="device luz" cx="760" cy="160" r="16" data-device="luz-quarto"/>
+          <rect id="ar-quarto" class="device ar" x="720" y="100" width="60" height="18" rx="4" data-device="ar-quarto"/>
+          <rect id="cortina-quarto" class="device cortina" x="830" y="120" width="18" height="60" data-device="cortina-quarto"/>
+          <rect id="tv-quarto" class="device tela" x="730" y="220" width="55" height="32" rx="3" data-device="tv-quarto"/>
+          <circle id="abajur" class="device luz" cx="820" cy="250" r="12" data-device="abajur"/>
+        </g>
+
+        <!-- ===== BANHEIRO ===== -->
+        <g id="banheiro" class="room">
+          <circle id="luz-banheiro" class="device luz" cx="760" cy="500" r="14" data-device="luz-banheiro"/>
+          <rect id="chuveiro" class="device agua" x="720" y="440" width="30" height="30" rx="4" data-device="chuveiro"/>
+          <circle id="torneira-banh" class="device agua" cx="810" cy="470" r="10" data-device="torneira-banh"/>
+          <rect id="espelho" class="device" x="820" y="440" width="25" height="40" data-device="espelho"/>
+        </g>
+
+        <!-- ===== GARAGEM ===== -->
+        <g id="garagem" class="room">
+          <circle id="luz-garagem" class="device luz" cx="280" cy="520" r="14" data-device="luz-garagem"/>
+          <rect id="portao" class="device porta" x="120" y="490" width="80" height="50" rx="3" data-device="portao"/>
+          <rect id="carregador" class="device eletro" x="420" y="500" width="40" height="30" rx="4" data-device="carregador"/>
+        </g>
+
+        <!-- Indicadores de status flutuantes -->
+        <g id="statusLayer"></g>
+      </svg>
+    </section>
+
+    <!-- ===== PAINEL DE CONTROLES ===== -->
+    <aside class="control-panel">
+      <div class="search-box">
+        <input type="text" id="searchDevice" placeholder="🔍 Buscar dispositivo...">
+      </div>
+      <div id="deviceList" class="device-list"></div>
+    </aside>
+  </main>
+
+  <!-- Toast de feedback -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Modal de voz -->
+  <div id="voiceModal" class="modal hidden">
+    <div class="modal-content">
+      <h2>🎤 Ouvindo...</h2>
+      <p id="voiceText">Diga: "acender luz da cozinha"</p>
+      <button id="closeVoice" class="btn-close">Fechar</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
