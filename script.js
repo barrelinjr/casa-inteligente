@@ -1,11 +1,17 @@
 // ============================================================
-// CASA INTELIGENTE v4.0 — CANVAS DIGITAL TWIN ENGINE
+// CASA INTELIGENTE v5.0 — GÊMEO DIGITAL 3D (Three.js WebGL)
 // ============================================================
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
+// ============================================================
+// BANCO DE DADOS (mesma estrutura da v4)
+// ============================================================
 const ICONS = {
   luz: '💡', tela: '📺', ar: '❄️', eletro: '🔌', agua: '🚰',
-  cortina: '🪟', porta: '🚪', 'sensor-temp': '🌡️', 'sensor-lux': '☀️',
-  'sensor-presenca': '📡', 'sensor-fumaca': '🔥', solar: '☀️', carro: '🚗'
+  cortina: '🪟', porta: '🚪', 'sensor-temp': '🌡️',
+  'sensor-presenca': '📡', solar: '☀️', carro: '🚗'
 };
 
 const DEFAULT_DB = {
@@ -24,27 +30,22 @@ const DEFAULT_DB = {
     { id: 'ar-sala', roomId: 'sala', name: 'Ar da Sala', type: 'ar', power: 1500, state: false, temp: 22, mode: 'cool', pos: { x: 240, y: 50 }, value: null },
     { id: 'cortina-sala', roomId: 'sala', name: 'Cortina Sala', type: 'cortina', power: 20, state: false, pos: { x: 40, y: 130 }, value: null },
     { id: 'sensor-temp-sala', roomId: 'sala', name: 'Temp. Sala', type: 'sensor-temp', power: 1, state: true, value: 24.5, pos: { x: 120, y: 140 } },
-
     { id: 'luz-cozinha', roomId: 'cozinha', name: 'Luz da Cozinha', type: 'luz', power: 60, state: false, dimmer: 100, rgb: '#fde047', pos: { x: 50, y: 60 }, value: null },
     { id: 'microondas', roomId: 'cozinha', name: 'Micro-ondas', type: 'eletro', power: 1200, state: false, pos: { x: 110, y: 70 }, value: null },
     { id: 'geladeira', roomId: 'cozinha', name: 'Geladeira', type: 'eletro', power: 250, state: true, pos: { x: 170, y: 70 }, value: null },
     { id: 'cafeteira', roomId: 'cozinha', name: 'Cafeteira', type: 'eletro', power: 800, state: false, pos: { x: 210, y: 130 }, value: null },
     { id: 'fogao', roomId: 'cozinha', name: 'Fogão', type: 'eletro', power: 2000, state: false, pos: { x: 90, y: 140 }, value: null },
     { id: 'torneira', roomId: 'cozinha', name: 'Torneira', type: 'agua', power: 0, state: false, pos: { x: 180, y: 150 }, value: null },
-
     { id: 'luz-quarto', roomId: 'quarto1', name: 'Luz do Quarto', type: 'luz', power: 40, state: false, dimmer: 100, rgb: '#fde047', pos: { x: 50, y: 60 }, value: null },
     { id: 'ar-quarto', roomId: 'quarto1', name: 'Ar do Quarto', type: 'ar', power: 1200, state: false, temp: 21, mode: 'cool', pos: { x: 150, y: 50 }, value: null },
     { id: 'tv-quarto', roomId: 'quarto1', name: 'TV do Quarto', type: 'tela', power: 100, state: false, pos: { x: 90, y: 130 }, value: null },
     { id: 'abajur', roomId: 'quarto1', name: 'Abajur', type: 'luz', power: 30, state: false, dimmer: 80, rgb: '#fbbf24', pos: { x: 160, y: 140 }, value: null },
-
     { id: 'luz-banheiro', roomId: 'banheiro', name: 'Luz do Banheiro', type: 'luz', power: 40, state: false, dimmer: 100, rgb: '#fde047', pos: { x: 50, y: 60 }, value: null },
     { id: 'chuveiro', roomId: 'banheiro', name: 'Chuveiro', type: 'agua', power: 5500, state: false, pos: { x: 110, y: 60 }, value: null },
     { id: 'torneira-banh', roomId: 'banheiro', name: 'Torneira Banh.', type: 'agua', power: 0, state: false, pos: { x: 170, y: 110 }, value: null },
-
     { id: 'luz-garagem', roomId: 'garagem', name: 'Luz da Garagem', type: 'luz', power: 60, state: false, dimmer: 100, rgb: '#fde047', pos: { x: 50, y: 60 }, value: null },
     { id: 'portao', roomId: 'garagem', name: 'Portão', type: 'porta', power: 300, state: false, pos: { x: 160, y: 60 }, value: null },
     { id: 'carregador', roomId: 'garagem', name: 'Carregador EV', type: 'carro', power: 7000, state: false, pos: { x: 240, y: 100 }, value: null },
-
     { id: 'luz-corredor', roomId: 'corredor', name: 'Luz Corredor', type: 'luz', power: 30, state: false, dimmer: 100, rgb: '#fde047', pos: { x: 60, y: 60 }, value: null },
     { id: 'sensor-presenca', roomId: 'corredor', name: 'Sensor Presença', type: 'sensor-presenca', power: 1, state: false, pos: { x: 190, y: 60 }, value: null }
   ],
@@ -68,11 +69,11 @@ const DEFAULT_DB = {
 
 let DB = loadDB();
 function loadDB() {
-  const raw = localStorage.getItem('smartHomeDB_v4');
+  const raw = localStorage.getItem('smartHomeDB_v5');
   if (raw) { try { const p = JSON.parse(raw); if (p && p.rooms && p.devices) return p; } catch (e) {} }
   return JSON.parse(JSON.stringify(DEFAULT_DB));
 }
-function saveDB() { localStorage.setItem('smartHomeDB_v4', JSON.stringify(DB)); }
+function saveDB() { localStorage.setItem('smartHomeDB_v5', JSON.stringify(DB)); }
 
 function addLog(msg, type = 'info') {
   DB.logs.unshift({ ts: new Date().toLocaleTimeString('pt-BR'), msg, type });
@@ -92,448 +93,584 @@ function speak(text) {
 }
 
 // ============================================================
-// CANVAS ENGINE
+// CONVERSÃO DE COORDENADAS (px do DB -> metros da cena 3D)
 // ============================================================
-const canvas = document.getElementById('sceneCanvas');
-const ctx = canvas.getContext('2d');
-const minimap = document.getElementById('minimap');
-const mctx = minimap.getContext('2d');
+const SCALE = 0.02; // 100px = 2m
+const WALL_HEIGHT = 2.5;
 
-const view = { x: 80, y: 60, scale: 1, targetScale: 1 };
-const layers = { grid: true, labels: true, energy: false, glow: true };
-let selectedId = null, hoverId = null, draggingId = null;
-let dragOffset = { x: 0, y: 0 };
-let isPanning = false, panStart = { x: 0, y: 0 };
-let time = 0, fps = 60, lastFrame = performance.now(), frameCount = 0, fpsTimer = performance.now();
-
-function resizeCanvas() {
-  const r = canvas.parentElement.getBoundingClientRect();
-  canvas.width = r.width * devicePixelRatio;
-  canvas.height = r.height * devicePixelRatio;
-  canvas.style.width = r.width + 'px';
-  canvas.style.height = r.height + 'px';
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+function roomToWorld(room) {
+  const w = room.w * SCALE, d = room.h * SCALE;
+  const cx = (room.x + room.w / 2) * SCALE;
+  const cz = (room.y + room.h / 2) * SCALE;
+  return { cx, cz, w, d };
 }
-window.addEventListener('resize', () => { resizeCanvas(); resizeMinimap(); });
-resizeCanvas();
-
-function resizeMinimap() {
-  const r = minimap.getBoundingClientRect();
-  minimap.width = r.width * devicePixelRatio;
-  minimap.height = r.height * devicePixelRatio;
-  mctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-}
-resizeMinimap();
-
-function hexToRgb(hex) {
-  const m = hex.replace('#', '').match(/^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-  return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : { r: 253, g: 224, b: 71 };
-}
-function rgba(hex, a) { const { r, g, b } = hexToRgb(hex); return `rgba(${r},${g},${b},${a})`; }
-
-const particles = [];
-function spawnParticle(x, y, type, color) {
-  if (particles.length > 300) return;
-  particles.push({
-    x, y,
-    vx: type === 'water' ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 40,
-    vy: type === 'water' ? 40 + Math.random() * 40 : -20 - Math.random() * 30,
-    life: 1, maxLife: 1.2 + Math.random() * 0.8, type, color, size: 1.5 + Math.random() * 2
-  });
+function deviceToWorld(room, dev) {
+  const { cx, cz } = roomToWorld(room);
+  return {
+    x: cx + (dev.pos.x - room.w / 2) * SCALE,
+    y: 0,
+    z: cz + (dev.pos.y - room.h / 2) * SCALE
+  };
 }
 
-function render(now) {
-  const dt = Math.min(0.05, (now - lastFrame) / 1000);
-  lastFrame = now; time += dt; frameCount++;
-  if (now - fpsTimer > 500) {
-    fps = Math.round(frameCount / ((now - fpsTimer) / 1000));
-    frameCount = 0; fpsTimer = now;
-    const el = document.getElementById('hudFps');
-    if (el) el.textContent = fps + ' FPS';
-  }
-  view.scale += (view.targetScale - view.scale) * 0.15;
-  drawScene(); drawMinimap();
-  requestAnimationFrame(render);
-}
+// ============================================================
+// SETUP THREE.JS
+// ============================================================
+const container = document.getElementById('canvas3d');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070d);
+scene.fog = new THREE.Fog(0x05070d, 30, 80);
 
-function drawScene() {
-  const W = canvas.width / devicePixelRatio, H = canvas.height / devicePixelRatio;
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.4, 50, W * 0.5, H * 0.5, Math.max(W, H));
-  bg.addColorStop(0, '#0a1020'); bg.addColorStop(1, '#03050a');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 200);
+camera.position.set(18, 18, 22);
 
-  const nightDark = DB.config.houseMode === 'night' ? 0.35 : 0;
-  ctx.save();
-  ctx.translate(view.x, view.y);
-  ctx.scale(view.scale, view.scale);
-  if (layers.grid) drawGrid(W, H);
-  DB.rooms.forEach(r => drawRoom(r, nightDark));
-  if (layers.glow) drawLighting();
-  if (layers.energy) drawEnergyFlow();
-  DB.devices.forEach(d => drawDevice(d));
-  drawParticles();
-  ctx.restore();
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+container.appendChild(renderer.domElement);
 
-  if (currentTotalPower > DB.config.powerAlertLimit) {
-    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7);
-    v.addColorStop(0, 'rgba(220,38,38,0)');
-    v.addColorStop(1, `rgba(220,38,38,${0.15 + Math.sin(time * 4) * 0.08})`);
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  }
-}
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(container.clientWidth, container.clientHeight);
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.top = '0';
+labelRenderer.domElement.style.left = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+container.appendChild(labelRenderer.domElement);
 
-function drawGrid(W, H) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(56,189,248,0.05)';
-  ctx.lineWidth = 1 / view.scale;
-  const step = 40;
-  const sx = Math.floor((-view.x / view.scale) / step) * step;
-  const sy = Math.floor((-view.y / view.scale) / step) * step;
-  const ex = sx + W / view.scale + step, ey = sy + H / view.scale + step;
-  ctx.beginPath();
-  for (let x = sx; x < ex; x += step) { ctx.moveTo(x, sy); ctx.lineTo(x, ey); }
-  for (let y = sy; y < ey; y += step) { ctx.moveTo(sx, y); ctx.lineTo(ex, y); }
-  ctx.stroke();
-  ctx.restore();
-}
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.minDistance = 6;
+controls.maxDistance = 60;
+controls.target.set(9, 0, 6);
 
-function drawRoom(room, nightDark) {
-  const { x, y, w, h } = room;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
-  const floorGrad = ctx.createLinearGradient(x, y, x, y + h);
-  floorGrad.addColorStop(0, '#1a2438'); floorGrad.addColorStop(1, '#0f172a');
-  ctx.fillStyle = floorGrad;
-  ctx.fillRect(x, y, w, h);
-  ctx.restore();
+// ============================================================
+// LUZES GLOBAIS
+// ============================================================
+const ambient = new THREE.AmbientLight(0x334155, 0.4);
+scene.add(ambient);
 
-  const roomLights = DB.devices.filter(d => d.roomId === room.id && d.type === 'luz' && d.state);
-  if (roomLights.length > 0) {
-    let r = 0, g = 0, b = 0, total = 0;
-    roomLights.forEach(l => {
-      const c = hexToRgb(l.rgb || '#fde047');
-      const w2 = (l.dimmer || 100) / 100;
-      r += c.r * w2; g += c.g * w2; b += c.b * w2; total += w2;
-    });
-    if (total > 0) {
-      r = Math.round(r / total); g = Math.round(g / total); b = Math.round(b / total);
-      const tintAlpha = Math.min(0.25, total * 0.08);
-      ctx.fillStyle = `rgba(${r},${g},${b},${tintAlpha})`;
-      ctx.fillRect(x, y, w, h);
-    }
-  }
-  if (nightDark > 0) {
-    ctx.fillStyle = `rgba(0,0,0,${nightDark})`;
-    ctx.fillRect(x, y, w, h);
-  }
+const hemi = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.5);
+scene.add(hemi);
 
-  ctx.strokeStyle = 'rgba(71,85,105,0.9)';
-  ctx.lineWidth = 3 / view.scale;
-  ctx.strokeRect(x, y, w, h);
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -30;
+sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30;
+sun.shadow.camera.bottom = -30;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 80;
+scene.add(sun);
 
-  if (layers.labels) {
-    ctx.save();
-    ctx.font = `bold ${13 / view.scale}px Inter, sans-serif`;
-    ctx.fillStyle = 'rgba(148,163,184,0.9)';
-    ctx.textBaseline = 'top';
-    ctx.fillText(`${room.icon} ${room.name}`, x + 10, y + 8);
-    ctx.restore();
-  }
-}
+// Piso infinito
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.9, metalness: 0.1 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.01;
+ground.receiveShadow = true;
+scene.add(ground);
 
-function drawLighting() {
-  DB.devices.forEach(dev => {
-    if (dev.type !== 'luz' || !dev.state) return;
-    const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (!room) return;
-    const cx = room.x + dev.pos.x, cy = room.y + dev.pos.y;
-    const radius = Math.max(room.w, room.h) * 0.9;
-    const dim = (dev.dimmer || 100) / 100;
-    const pulse = 0.85 + Math.sin(time * 2 + cx) * 0.15;
-    const alpha = dim * 0.45 * pulse;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-    const color = dev.rgb || '#fde047';
-    grad.addColorStop(0, rgba(color, alpha));
-    grad.addColorStop(0.4, rgba(color, alpha * 0.4));
-    grad.addColorStop(1, rgba(color, 0));
-    ctx.fillStyle = grad;
-    ctx.fillRect(room.x, room.y, room.w, room.h);
-    ctx.restore();
-  });
+// ============================================================
+// CAMADAS VISUAIS
+// ============================================================
+const layers = { glow: true, labels: true, walls: true, shadows: true, energy: false };
 
-  DB.devices.forEach(dev => {
-    if (dev.type !== 'tela' || !dev.state) return;
-    const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (!room) return;
-    const cx = room.x + dev.pos.x, cy = room.y + dev.pos.y;
-    const radius = 180;
-    const flicker = 0.7 + Math.sin(time * 12 + cx) * 0.15 + Math.random() * 0.05;
-    const alpha = 0.35 * flicker;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-    grad.addColorStop(0, `rgba(56,189,248,${alpha})`);
-    grad.addColorStop(0.5, `rgba(56,189,248,${alpha * 0.3})`);
-    grad.addColorStop(1, 'rgba(56,189,248,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(room.x, room.y, room.w, room.h);
-    ctx.restore();
-  });
+// Coleções de objetos
+const roomMeshes = new Map();     // roomId -> { floor, walls, label, group }
+const deviceMeshes = new Map();   // deviceId -> { group, mesh, light, label, energyLine, particles }
+const energyLines = new THREE.Group();
+scene.add(energyLines);
 
-  if (DB.config.houseMode === 'party') {
-    const hue = (time * 60) % 360;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const grad = ctx.createRadialGradient(500, 300, 50, 500, 300, 600);
-    grad.addColorStop(0, `hsla(${hue}, 100%, 60%, 0.08)`);
-    grad.addColorStop(1, 'transparent');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1200, 800);
-    ctx.restore();
-  }
-}
-
-function drawEnergyFlow() {
-  DB.devices.forEach(dev => {
-    if (!dev.state || dev.type.startsWith('sensor')) return;
-    const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (!room) return;
-    const cx = room.x + room.w / 2, cy = room.y + room.h / 2;
-    const dx = room.x + dev.pos.x, dy = room.y + dev.pos.y;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(250,204,21,0.6)';
-    ctx.lineWidth = 2 / view.scale;
-    ctx.setLineDash([6, 6]);
-    ctx.lineDashOffset = -time * 30;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(dx, dy); ctx.stroke();
-    ctx.restore();
-  });
-}
-
-function drawDevice(dev) {
-  const room = DB.rooms.find(r => r.id === dev.roomId);
-  if (!room) return;
-  const cx = room.x + dev.pos.x, cy = room.y + dev.pos.y;
-  const isSelected = selectedId === dev.id, isHover = hoverId === dev.id;
-  const isSensor = dev.type.startsWith('sensor');
-
-  if (isSelected || isHover) {
-    ctx.save();
-    ctx.strokeStyle = isSelected ? '#38bdf8' : 'rgba(56,189,248,0.5)';
-    ctx.lineWidth = 2 / view.scale;
-    ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-
-  let baseColor = '#334155', glowColor = null;
-  if (dev.state) {
-    if (dev.type === 'luz') { baseColor = dev.rgb || '#fde047'; glowColor = baseColor; }
-    else if (dev.type === 'tela') { baseColor = '#0ea5e9'; glowColor = '#0ea5e9'; }
-    else if (dev.type === 'ar') { baseColor = dev.mode === 'heat' ? '#f97316' : '#38bdf8'; glowColor = baseColor; }
-    else if (dev.type === 'eletro') { baseColor = '#f97316'; glowColor = '#f97316'; }
-    else if (dev.type === 'agua') { baseColor = '#22d3ee'; glowColor = '#22d3ee'; }
-    else if (dev.type === 'cortina') { baseColor = '#a78bfa'; glowColor = '#a78bfa'; }
-    else if (dev.type === 'porta') { baseColor = '#4ade80'; glowColor = '#4ade80'; }
-    else if (dev.type === 'solar') { baseColor = '#facc15'; glowColor = '#facc15'; }
-    else if (dev.type === 'carro') { baseColor = '#22c55e'; glowColor = '#22c55e'; }
-    else if (isSensor) { baseColor = '#f59e0b'; glowColor = '#f59e0b'; }
-  } else if (isSensor) { baseColor = '#475569'; }
-
-  if (glowColor && layers.glow) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const pulse = 0.8 + Math.sin(time * 3 + cx) * 0.2;
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 34);
-    grad.addColorStop(0, rgba(glowColor, 0.6 * pulse));
-    grad.addColorStop(1, rgba(glowColor, 0));
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  ctx.save();
-  ctx.shadowColor = baseColor; ctx.shadowBlur = dev.state ? 14 : 0;
-  ctx.fillStyle = baseColor;
-  ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = dev.state ? 'rgba(255,255,255,0.6)' : 'rgba(100,116,139,0.8)';
-  ctx.lineWidth = 1.5 / view.scale;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(ICONS[dev.type] || '⚙️', cx, cy);
-  ctx.restore();
-
-  if (layers.labels) {
-    ctx.save();
-    ctx.font = `${10 / view.scale}px Inter, sans-serif`;
-    ctx.fillStyle = 'rgba(203,213,225,0.85)';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(dev.name.slice(0, 16), cx, cy + 20);
-    ctx.restore();
-  }
-
-  if (isSensor && dev.value !== null && dev.value !== undefined) {
-    ctx.save();
-    ctx.font = `bold ${10 / view.scale}px Inter, sans-serif`;
-    ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'center';
-    ctx.fillText(`${dev.value}`, cx, cy - 24);
-    ctx.restore();
-  }
-
-  if (dev.state) {
-    if (dev.type === 'agua' && Math.random() < 0.5) spawnParticle(cx, cy + 10, 'water', '#22d3ee');
-    if (dev.type === 'ar') {
-      const color = dev.mode === 'heat' ? '#f97316' : '#38bdf8';
-      ctx.save();
-      ctx.strokeStyle = rgba(color, 0.4);
-      ctx.lineWidth = 1.5 / view.scale;
-      for (let i = 0; i < 2; i++) {
-        const off = (time * 40 + i * 20) % 40;
-        ctx.beginPath(); ctx.arc(cx + off, cy, 5 + i * 4, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-    }
-    if (dev.type === 'solar') {
-      ctx.save();
-      const pulse = 0.4 + Math.sin(time * 4) * 0.3;
-      ctx.strokeStyle = `rgba(250,204,21,${pulse})`;
-      ctx.lineWidth = 1.5 / view.scale;
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2 + time;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * 20, cy + Math.sin(ang) * 20);
-        ctx.lineTo(cx + Math.cos(ang) * 30, cy + Math.sin(ang) * 30);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-}
-
-function drawParticles() {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * 0.016; p.y += p.vy * 0.016; p.life -= 0.016;
-    if (p.life <= 0) { particles.splice(i, 1); continue; }
-    ctx.save();
-    ctx.globalAlpha = p.life / p.maxLife;
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-}
-
-function drawMinimap() {
-  const W = minimap.width / devicePixelRatio, H = minimap.height / devicePixelRatio;
-  mctx.clearRect(0, 0, W, H);
-  mctx.fillStyle = 'rgba(15,23,42,0.9)'; mctx.fillRect(0, 0, W, H);
-  const minX = Math.min(...DB.rooms.map(r => r.x)) - 40;
-  const minY = Math.min(...DB.rooms.map(r => r.y)) - 40;
-  const maxX = Math.max(...DB.rooms.map(r => r.x + r.w)) + 40;
-  const maxY = Math.max(...DB.rooms.map(r => r.y + r.h)) + 40;
-  const houseW = maxX - minX, houseH = maxY - minY;
-  const scale = Math.min((W - 20) / houseW, (H - 20) / houseH);
-  const ox = 10 - minX * scale, oy = 10 - minY * scale;
+// ============================================================
+// CONSTRUÇÃO DE CÔMODOS 3D
+// ============================================================
+function buildRooms() {
+  // Limpa cômodos antigos
+  roomMeshes.forEach(({ group }) => scene.remove(group));
+  roomMeshes.clear();
 
   DB.rooms.forEach(room => {
-    mctx.fillStyle = 'rgba(51,65,85,0.6)';
-    mctx.fillRect(ox + room.x * scale, oy + room.y * scale, room.w * scale, room.h * scale);
-    mctx.strokeStyle = 'rgba(100,116,139,0.8)'; mctx.lineWidth = 1;
-    mctx.strokeRect(ox + room.x * scale, oy + room.y * scale, room.w * scale, room.h * scale);
+    const group = new THREE.Group();
+    const { cx, cz, w, d } = roomToWorld(room);
+
+    // Piso
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a2438, roughness: 0.85, metalness: 0.05 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), floorMat);
+    floor.position.set(cx, 0.025, cz);
+    floor.receiveShadow = true;
+    floor.castShadow = true;
+    group.add(floor);
+
+    // Paredes (4 lados finos)
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0x334155, roughness: 0.95, metalness: 0.02,
+      transparent: true, opacity: 0.95
+    });
+    const t = 0.08; // espessura
+    const walls = new THREE.Group();
+    // Norte (z - d/2)
+    const wN = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_HEIGHT, t), wallMat);
+    wN.position.set(cx, WALL_HEIGHT / 2, cz - d / 2);
+    wN.castShadow = true; wN.receiveShadow = true;
+    walls.add(wN);
+    // Sul
+    const wS = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_HEIGHT, t), wallMat);
+    wS.position.set(cx, WALL_HEIGHT / 2, cz + d / 2);
+    wS.castShadow = true; wS.receiveShadow = true;
+    walls.add(wS);
+    // Oeste
+    const wW = new THREE.Mesh(new THREE.BoxGeometry(t, WALL_HEIGHT, d), wallMat);
+    wW.position.set(cx - w / 2, WALL_HEIGHT / 2, cz);
+    wW.castShadow = true; wW.receiveShadow = true;
+    walls.add(wW);
+    // Leste
+    const wE = new THREE.Mesh(new THREE.BoxGeometry(t, WALL_HEIGHT, d), wallMat);
+    wE.position.set(cx + w / 2, WALL_HEIGHT / 2, cz);
+    wE.castShadow = true; wE.receiveShadow = true;
+    walls.add(wE);
+    group.add(walls);
+
+    // Rótulo CSS2D
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'room-label';
+    labelDiv.textContent = `${room.icon} ${room.name}`;
+    labelDiv.style.color = '#94a3b8';
+    labelDiv.style.fontSize = '13px';
+    labelDiv.style.fontWeight = '700';
+    labelDiv.style.textShadow = '0 1px 4px rgba(0,0,0,0.8)';
+    const label = new CSS2DObject(labelDiv);
+    label.position.set(cx, WALL_HEIGHT + 0.3, cz);
+    group.add(label);
+
+    scene.add(group);
+    roomMeshes.set(room.id, { group, floor, walls, label, floorMat });
   });
-  DB.devices.forEach(dev => {
-    if (!dev.state) return;
-    const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (!room) return;
-    const cx = ox + (room.x + dev.pos.x) * scale, cy = oy + (room.y + dev.pos.y) * scale;
-    mctx.fillStyle = dev.type === 'luz' ? '#fde047' : '#38bdf8';
-    mctx.beginPath(); mctx.arc(cx, cy, 2.5, 0, Math.PI * 2); mctx.fill();
-  });
-  const vw = canvas.width / devicePixelRatio, vh = canvas.height / devicePixelRatio;
-  const vx = (-view.x / view.scale) * scale + ox, vy = (-view.y / view.scale) * scale + oy;
-  mctx.strokeStyle = '#38bdf8'; mctx.lineWidth = 1.5;
-  mctx.strokeRect(vx, vy, (vw / view.scale) * scale, (vh / view.scale) * scale);
 }
 
 // ============================================================
-// INTERAÇÃO
+// CONSTRUÇÃO DE DISPOSITIVOS 3D
 // ============================================================
-function screenToWorld(sx, sy) {
-  const rect = canvas.getBoundingClientRect();
-  const x = sx - rect.left, y = sy - rect.top;
-  return { x: (x - view.x) / view.scale, y: (y - view.y) / view.scale };
-}
-function hitTestDevice(wx, wy) {
-  for (let i = DB.devices.length - 1; i >= 0; i--) {
-    const dev = DB.devices[i];
+function buildDevices() {
+  deviceMeshes.forEach(({ group, light }) => {
+    scene.remove(group);
+    if (light) scene.remove(light);
+  });
+  deviceMeshes.clear();
+
+  DB.devices.forEach(dev => {
     const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (!room) continue;
-    if (Math.hypot(wx - (room.x + dev.pos.x), wy - (room.y + dev.pos.y)) <= 20) return dev;
+    if (!room) return;
+    const pos = deviceToWorld(room, dev);
+
+    const group = new THREE.Group();
+    group.position.set(pos.x, 0, pos.z);
+
+    let mesh, light = null, baseY = 0.6;
+
+    if (dev.type === 'luz') {
+      // Esfera luminosa + poste
+      mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 2.0;
+      baseY = 2.0;
+      mesh.castShadow = true;
+      group.add(mesh);
+
+      // Poste fino
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 2.0, 8),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      pole.position.y = 1.0;
+      group.add(pole);
+
+      // PointLight
+      light = new THREE.PointLight(0xfde047, 0, 12, 2);
+      light.position.set(0, 2.0, 0);
+      light.castShadow = layers.shadows;
+      light.shadow.mapSize.set(512, 512);
+      group.add(light);
+    }
+    else if (dev.type === 'tela') {
+      // Caixa achatada
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.7, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 1.4;
+      baseY = 1.4;
+      mesh.castShadow = true;
+      group.add(mesh);
+      // Suporte
+      const stand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 1.0, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      stand.position.y = 0.5;
+      group.add(stand);
+
+      light = new THREE.PointLight(0x38bdf8, 0, 8, 2);
+      light.position.set(0, 1.6, 0.3);
+      group.add(light);
+    }
+    else if (dev.type === 'ar') {
+      // Caixa alongada suspensa
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.3, 0.4),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 2.2;
+      baseY = 2.2;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'eletro') {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.9, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 0.45;
+      baseY = 0.45;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'agua') {
+      mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.7, 16),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 0.35;
+      baseY = 0.35;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'cortina') {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 2.2, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 1.1;
+      baseY = 1.1;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'porta') {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 2.2, 0.15),
+        new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 1.1;
+      baseY = 1.1;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'sensor-temp' || dev.type === 'sensor-presenca') {
+      mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 1.5;
+      baseY = 1.5;
+      group.add(mesh);
+    }
+    else if (dev.type === 'solar') {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.1, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 1.8;
+      mesh.rotation.x = -Math.PI / 6;
+      baseY = 1.8;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else if (dev.type === 'carro') {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.7, 0.8),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      mesh.position.y = 0.5;
+      baseY = 0.5;
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+    else {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.5, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      mesh.position.y = 0.25;
+      group.add(mesh);
+    }
+
+    // Tag de raycast
+    mesh.userData = { deviceId: dev.id };
+    group.userData = { deviceId: dev.id, roomId: dev.roomId };
+
+    // Rótulo
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'device-label';
+    labelDiv.textContent = dev.name;
+    labelDiv.style.color = '#cbd5e1';
+    labelDiv.style.fontSize = '10px';
+    labelDiv.style.background = 'rgba(15,23,42,0.75)';
+    labelDiv.style.padding = '2px 6px';
+    labelDiv.style.borderRadius = '4px';
+    labelDiv.style.border = '1px solid rgba(51,65,85,0.7)';
+    labelDiv.style.whiteSpace = 'nowrap';
+    const label = new CSS2DObject(labelDiv);
+    label.position.set(0, baseY + 0.6, 0);
+    group.add(label);
+
+    // Linha de energia (inicialmente invisível)
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.0 });
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.05, 0),
+      new THREE.Vector3(0, 0.05, 0)
+    ]);
+    const energyLine = new THREE.Line(lineGeo, lineMat);
+    energyLines.add(energyLine);
+
+    scene.add(group);
+    deviceMeshes.set(dev.id, {
+      group, mesh, light, label, baseY, energyLine, labelDiv
+    });
+
+    updateDeviceVisual(dev);
+  });
+}
+
+// ============================================================
+// ATUALIZAÇÃO VISUAL DE UM DISPOSITIVO
+// ============================================================
+function updateDeviceVisual(dev) {
+  const entry = deviceMeshes.get(dev.id);
+  if (!entry) return;
+  const { mesh, light, labelDiv } = entry;
+  if (!mesh) return;
+
+  const mat = mesh.material;
+  const room = DB.rooms.find(r => r.id === dev.roomId);
+  if (!room) return;
+  const wpos = deviceToWorld(room, dev);
+  const px = wpos.x, pz = wpos.z;
+
+  if (dev.type === 'luz') {
+    const color = new THREE.Color(dev.rgb || '#fde047');
+    const intensity = dev.state ? (dev.dimmer || 100) / 100 : 0;
+    mat.emissive.copy(color);
+    mat.emissiveIntensity = intensity * 2.2;
+    mat.color.set(dev.state ? color : 0x475569);
+    if (light) {
+      light.color.copy(color);
+      light.intensity = intensity * 6;
+      light.position.set(0, 2.0, 0);
+    }
+  }
+  else if (dev.type === 'tela') {
+    mat.emissive.set(dev.state ? 0x0ea5e9 : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.6 : 0;
+    mat.color.set(dev.state ? 0x0ea5e9 : 0x111827);
+    if (light) light.intensity = dev.state ? 2.2 : 0;
+  }
+  else if (dev.type === 'ar') {
+    const color = dev.mode === 'heat' ? 0xf97316 : 0x38bdf8;
+    mat.emissive.set(dev.state ? color : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.0 : 0;
+    mat.color.set(dev.state ? color : 0xe2e8f0);
+  }
+  else if (dev.type === 'eletro') {
+    mat.emissive.set(dev.state ? 0xf97316 : 0x000000);
+    mat.emissiveIntensity = dev.state ? 0.9 : 0;
+    mat.color.set(dev.state ? 0xf97316 : 0x334155);
+  }
+  else if (dev.type === 'agua') {
+    mat.emissive.set(dev.state ? 0x22d3ee : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.2 : 0;
+    mat.color.set(dev.state ? 0x22d3ee : 0x64748b);
+  }
+  else if (dev.type === 'cortina') {
+    mat.emissive.set(dev.state ? 0xa78bfa : 0x000000);
+    mat.emissiveIntensity = dev.state ? 0.8 : 0;
+    mat.color.set(dev.state ? 0xa78bfa : 0x475569);
+  }
+  else if (dev.type === 'porta') {
+    mat.emissive.set(dev.state ? 0x4ade80 : 0x000000);
+    mat.emissiveIntensity = dev.state ? 0.8 : 0;
+    mat.color.set(dev.state ? 0x4ade80 : 0x475569);
+  }
+  else if (dev.type === 'sensor-temp' || dev.type === 'sensor-presenca') {
+    mat.emissive.set(dev.state ? 0xf59e0b : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.0 : 0;
+    mat.color.set(dev.state ? 0xf59e0b : 0x64748b);
+  }
+  else if (dev.type === 'solar') {
+    mat.emissive.set(dev.state ? 0xfacc15 : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.4 : 0;
+    mat.color.set(dev.state ? 0xfacc15 : 0x1e293b);
+  }
+  else if (dev.type === 'carro') {
+    mat.emissive.set(dev.state ? 0x22c55e : 0x000000);
+    mat.emissiveIntensity = dev.state ? 1.0 : 0;
+    mat.color.set(dev.state ? 0x22c55e : 0x1e293b);
+  }
+
+  // Rótulo visível apenas se camada labels estiver ativa
+  labelDiv.style.display = layers.labels ? 'block' : 'none';
+
+  // Label de sensor com valor
+  if (dev.type === 'sensor-temp' && dev.value !== null) {
+    labelDiv.textContent = `${dev.name}: ${dev.value}°C`;
+  } else {
+    labelDiv.textContent = dev.name;
+  }
+
+  // Linha de energia
+  if (entry.energyLine) {
+    const roomCenter = roomToWorld(room);
+    const positions = entry.energyLine.geometry.attributes.position;
+    positions.setXYZ(0, wpos.x, 0.05, wpos.z);
+    positions.setXYZ(1, roomCenter.cx, 0.05, roomCenter.cz);
+    positions.needsUpdate = true;
+    entry.energyLine.material.opacity = (layers.energy && dev.state && !dev.type.startsWith('sensor')) ? 0.7 : 0;
+  }
+}
+
+function updateAllDeviceVisuals() {
+  DB.devices.forEach(d => updateDeviceVisual(d));
+}
+
+// ============================================================
+// ATUALIZAÇÃO DE CAMADAS
+// ============================================================
+function applyLayers() {
+  roomMeshes.forEach(({ walls }) => { walls.visible = layers.walls; });
+  deviceMeshes.forEach(({ labelDiv }) => { labelDiv.style.display = layers.labels ? 'block' : 'none'; });
+  scene.traverse(obj => {
+    if (obj.isPointLight) obj.castShadow = layers.shadows;
+  });
+  updateAllDeviceVisuals();
+}
+
+// ============================================================
+// INTERAÇÃO: RAYCASTER + DRAG
+// ============================================================
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let selectedId = null, hoverId = null, draggingId = null;
+let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let dragIntersect = new THREE.Vector3();
+let dragOffset = new THREE.Vector3();
+
+function getPointerNDC(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function pickDevice(e) {
+  getPointerNDC(e);
+  raycaster.setFromCamera(pointer, camera);
+  const meshes = [];
+  deviceMeshes.forEach(({ mesh }) => { if (mesh) meshes.push(mesh); });
+  const hits = raycaster.intersectObjects(meshes, false);
+  if (hits.length > 0) {
+    return hits[0].object.userData.deviceId;
   }
   return null;
 }
 
-canvas.addEventListener('mousedown', e => {
-  const w = screenToWorld(e.clientX, e.clientY);
-  const dev = hitTestDevice(w.x, w.y);
-  if (dev) {
-    selectedId = dev.id; draggingId = dev.id;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  const id = pickDevice(e);
+  if (id) {
+    selectedId = id;
+    draggingId = id;
+    controls.enabled = false;
+    const dev = DB.devices.find(d => d.id === id);
     const room = DB.rooms.find(r => r.id === dev.roomId);
-    dragOffset = { x: w.x - (room.x + dev.pos.x), y: w.y - (room.y + dev.pos.y) };
+    const entry = deviceMeshes.get(id);
+    getPointerNDC(e);
+    raycaster.setFromCamera(pointer, camera);
+    raycaster.ray.intersectPlane(dragPlane, dragIntersect);
+    dragOffset.copy(entry.group.position).sub(dragIntersect);
     updateSelectionPanel();
-  } else {
-    selectedId = null; updateSelectionPanel();
-    isPanning = true; panStart = { x: e.clientX - view.x, y: e.clientY - view.y };
   }
 });
 
-canvas.addEventListener('mousemove', e => {
-  const w = screenToWorld(e.clientX, e.clientY);
+renderer.domElement.addEventListener('pointermove', (e) => {
   if (draggingId) {
     const dev = DB.devices.find(d => d.id === draggingId);
     const room = DB.rooms.find(r => r.id === dev.roomId);
-    if (dev && room) {
-      dev.pos.x = Math.max(24, Math.min(room.w - 24, w.x - dragOffset.x - room.x));
-      dev.pos.y = Math.max(24, Math.min(room.h - 24, w.y - dragOffset.y - room.y));
-    }
+    const entry = deviceMeshes.get(draggingId);
+    if (!dev || !room || !entry) return;
+    getPointerNDC(e);
+    raycaster.setFromCamera(pointer, camera);
+    raycaster.ray.intersectPlane(dragPlane, dragIntersect);
+    const target = dragIntersect.clone().add(dragOffset);
+
+    // Converte posição do mundo para posição relativa dentro do cômodo
+    const roomCenter = roomToWorld(room);
+    const halfW = room.w / 2 * SCALE;
+    const halfD = room.h / 2 * SCALE;
+    let relX = target.x - roomCenter.cx;
+    let relZ = target.z - roomCenter.cz;
+    relX = Math.max(-halfW + 0.3, Math.min(halfW - 0.3, relX));
+    relZ = Math.max(-halfD + 0.3, Math.min(halfD - 0.3, relZ));
+    entry.group.position.set(roomCenter.cx + relX, 0, roomCenter.cz + relZ);
+    dev.pos.x = (relX / SCALE) + room.w / 2;
+    dev.pos.y = (relZ / SCALE) + room.h / 2;
+    updateDeviceVisual(dev);
     return;
   }
-  if (isPanning) { view.x = e.clientX - panStart.x; view.y = e.clientY - panStart.y; return; }
-  const hit = hitTestDevice(w.x, w.y);
-  hoverId = hit ? hit.id : null;
-  canvas.style.cursor = hit ? 'pointer' : 'grab';
-});
-
-window.addEventListener('mouseup', () => {
-  if (draggingId) saveDB();
-  draggingId = null; isPanning = false;
-});
-
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  const before = screenToWorld(e.clientX, e.clientY);
-  const delta = e.deltaY > 0 ? 0.9 : 1.1;
-  view.targetScale = Math.min(3, Math.max(0.4, view.targetScale * delta));
-  setTimeout(() => {
-    const after = screenToWorld(e.clientX, e.clientY);
-    view.x += (after.x - before.x) * view.scale;
-    view.y += (after.y - before.y) * view.scale;
-  }, 0);
-});
-
-canvas.addEventListener('click', e => {
-  if (draggingId) return;
-  const w = screenToWorld(e.clientX, e.clientY);
-  const dev = hitTestDevice(w.x, w.y);
-  if (dev) {
-    if (['luz', 'ar'].includes(dev.type)) openDeviceControl(dev.id);
-    else toggleDevice(dev.id);
-    selectedId = dev.id; updateSelectionPanel();
+  // Hover
+  const id = pickDevice(e);
+  if (id !== hoverId) {
+    hoverId = id;
+    renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
   }
+});
+
+window.addEventListener('pointerup', () => {
+  if (draggingId) {
+    saveDB();
+    draggingId = null;
+    controls.enabled = true;
+  }
+});
+
+renderer.domElement.addEventListener('dblclick', (e) => {
+  const id = pickDevice(e);
+  if (!id) return;
+  const dev = DB.devices.find(d => d.id === id);
+  if (!dev) return;
+  if (['luz', 'ar'].includes(dev.type)) openDeviceControl(id);
+  else toggleDevice(id);
+});
+
+// Clique simples sem arrastar: alterna estado
+let pointerDownAt = 0;
+renderer.domElement.addEventListener('pointerdown', () => { pointerDownAt = performance.now(); });
+renderer.domElement.addEventListener('click', (e) => {
+  const held = performance.now() - pointerDownAt;
+  if (held > 250) return; // foi drag
+  const id = pickDevice(e);
+  if (!id) return;
+  const dev = DB.devices.find(d => d.id === id);
+  if (!dev) return;
+  if (['luz', 'ar'].includes(dev.type)) openDeviceControl(id);
+  else toggleDevice(id);
+  selectedId = id;
+  updateSelectionPanel();
 });
 
 // ============================================================
@@ -566,8 +703,8 @@ function updateSelectionPanel() {
   html += `<button class="btn btn-ghost" style="width:100%;margin-top:4px" id="selEdit">✏️ Editar</button>`;
   body.innerHTML = html;
   document.getElementById('selSwitch').onclick = () => { toggleDevice(dev.id); updateSelectionPanel(); };
-  const dim = document.getElementById('selDimmer'); if (dim) dim.oninput = () => { dev.dimmer = +dim.value; saveDB(); updateSelectionPanel(); };
-  const col = document.getElementById('selColor'); if (col) col.oninput = () => { dev.rgb = col.value; saveDB(); };
+  const dim = document.getElementById('selDimmer'); if (dim) dim.oninput = () => { dev.dimmer = +dim.value; saveDB(); updateDeviceVisual(dev); updateSelectionPanel(); };
+  const col = document.getElementById('selColor'); if (col) col.oninput = () => { dev.rgb = col.value; saveDB(); updateDeviceVisual(dev); };
   const tmp = document.getElementById('selTemp'); if (tmp) tmp.oninput = () => { dev.temp = +tmp.value; saveDB(); updateSelectionPanel(); };
   document.getElementById('selEdit').onclick = () => openDeviceControl(dev.id);
 }
@@ -581,7 +718,9 @@ function toggleDevice(id, force) {
   if (!dev) return;
   dev.state = (force !== undefined) ? force : !dev.state;
   if (dev.type.startsWith('sensor')) dev.value = dev.state ? 1 : 0;
-  saveDB(); renderDeviceList(document.getElementById('searchDevice')?.value || '');
+  saveDB();
+  updateDeviceVisual(dev);
+  renderDeviceList(document.getElementById('searchDevice')?.value || '');
   updateKPIs();
   addLog(`${ICONS[dev.type] || ''} ${dev.name} ${dev.state ? 'LIGADO' : 'DESLIGADO'}`);
   showToast(`${ICONS[dev.type] || ''} ${dev.name} ${dev.state ? 'LIGADO' : 'DESLIGADO'}`);
@@ -608,11 +747,11 @@ function openDeviceControl(id) {
       </select></label>`;
   }
   body.innerHTML = html;
-  document.getElementById('ctrlSwitch').onclick = () => { dev.state = !dev.state; saveDB(); updateKPIs(); openDeviceControl(id); };
-  const dim = document.getElementById('ctrlDimmer'); if (dim) dim.oninput = () => { dev.dimmer = +dim.value; saveDB(); };
-  const rgb = document.getElementById('ctrlRgb'); if (rgb) rgb.oninput = () => { dev.rgb = rgb.value; saveDB(); };
+  document.getElementById('ctrlSwitch').onclick = () => { dev.state = !dev.state; saveDB(); updateDeviceVisual(dev); updateKPIs(); openDeviceControl(id); };
+  const dim = document.getElementById('ctrlDimmer'); if (dim) dim.oninput = () => { dev.dimmer = +dim.value; saveDB(); updateDeviceVisual(dev); };
+  const rgb = document.getElementById('ctrlRgb'); if (rgb) rgb.oninput = () => { dev.rgb = rgb.value; saveDB(); updateDeviceVisual(dev); };
   const tmp = document.getElementById('ctrlTemp'); if (tmp) tmp.oninput = () => { dev.temp = +tmp.value; saveDB(); };
-  const mode = document.getElementById('ctrlMode'); if (mode) mode.onchange = () => { dev.mode = mode.value; saveDB(); };
+  const mode = document.getElementById('ctrlMode'); if (mode) mode.onchange = () => { dev.mode = mode.value; saveDB(); updateDeviceVisual(dev); };
   document.getElementById('modalDeviceControl').classList.remove('hidden');
 }
 
@@ -632,7 +771,6 @@ function updateKPIs() {
   document.getElementById('kpiTemp').textContent = `${avgTemp}°C`;
   const alerts = currentTotalPower > DB.config.powerAlertLimit ? 1 : 0;
   document.getElementById('kpiAlerts').textContent = alerts;
-  if (alerts) addLog(`⚠️ Consumo alto: ${currentTotalPower}W`, 'warn');
   renderEnergyPanel(currentTotalPower, cost);
 }
 
@@ -697,9 +835,9 @@ function evaluateRules() {
       const newState = rule.actionState === 'on' ? true : (rule.actionState === 'off' ? false : !action.state);
       if (action.state !== newState) {
         if (rule.delay > 0) {
-          setTimeout(() => { action.state = newState; saveDB(); updateKPIs(); addLog(`⚙️ Regra "${rule.name}" executada`, 'rule'); }, rule.delay * 1000);
+          setTimeout(() => { action.state = newState; saveDB(); updateDeviceVisual(action); updateKPIs(); addLog(`⚙️ Regra "${rule.name}" executada`, 'rule'); }, rule.delay * 1000);
         } else {
-          action.state = newState; saveDB(); updateKPIs(); addLog(`⚙️ Regra "${rule.name}" executada`, 'rule');
+          action.state = newState; saveDB(); updateDeviceVisual(action); updateKPIs(); addLog(`⚙️ Regra "${rule.name}" executada`, 'rule');
         }
       }
     }
@@ -773,7 +911,7 @@ function runScene(id) {
     const dev = DB.devices.find(d => d.id === a.deviceId);
     if (dev) dev.state = a.state;
   });
-  saveDB(); renderDeviceList(); updateKPIs();
+  saveDB(); updateAllDeviceVisuals(); renderDeviceList(); updateKPIs();
   addLog(`🎬 Cena "${sc.name}" executada`);
   showToast(`🎬 Cena "${sc.name}" ativada`);
   evaluateRules();
@@ -843,7 +981,7 @@ document.getElementById('saveRoom').onclick = () => {
   if (!data.name) return;
   if (id) Object.assign(DB.rooms.find(r => r.id === id), data);
   else DB.rooms.push({ id: 'room-' + Date.now(), ...data });
-  saveDB(); renderRoomList(); populateSelects();
+  saveDB(); buildRooms(); renderRoomList(); populateSelects();
   document.getElementById('modalRoom').classList.add('hidden');
   showToast(`🏠 Cômodo "${data.name}" salvo`);
 };
@@ -867,7 +1005,7 @@ document.getElementById('saveDevice').onclick = () => {
     state: false, dimmer: 100, rgb: '#fde047', temp: 22, mode: 'cool', value: null,
     pos: { x: +document.getElementById('devX').value, y: +document.getElementById('devY').value }
   });
-  saveDB(); renderDeviceList(); populateSelects();
+  saveDB(); buildDevices(); renderDeviceList(); populateSelects();
   document.getElementById('modalDevice').classList.add('hidden');
   showToast(`🔌 Dispositivo "${name}" adicionado`);
 };
@@ -939,7 +1077,7 @@ document.getElementById('btnExport').onclick = () => {
   const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'casa-inteligente-v4.json';
+  a.download = 'casa-inteligente-v5-3d.json';
   a.click();
 };
 document.getElementById('btnImport').onclick = () => document.getElementById('fileImport').click();
@@ -947,21 +1085,23 @@ document.getElementById('fileImport').onchange = e => {
   const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
-    try { DB = JSON.parse(ev.target.result); saveDB(); renderAll(); showToast('📂 Configuração importada!'); }
-    catch (err) { showToast('❌ Erro ao importar JSON'); }
+    try {
+      DB = JSON.parse(ev.target.result);
+      saveDB(); buildRooms(); buildDevices(); renderAll(); showToast('📂 Configuração importada!');
+    } catch (err) { showToast('❌ Erro ao importar JSON'); }
   };
   reader.readAsText(file);
 };
 
 document.getElementById('btnAllOff').onclick = () => {
   DB.devices.forEach(d => d.state = false);
-  saveDB(); renderDeviceList(); updateKPIs();
+  saveDB(); updateAllDeviceVisuals(); renderDeviceList(); updateKPIs();
   addLog('⏻ Todos os dispositivos desligados');
   showToast('⏻ Tudo desligado');
 };
 document.getElementById('btnPanic').onclick = () => {
   DB.devices.forEach(d => { if (d.type === 'luz') d.state = true; });
-  saveDB(); renderDeviceList(); updateKPIs();
+  saveDB(); updateAllDeviceVisuals(); renderDeviceList(); updateKPIs();
   addLog('🚨 MODO PÂNICO ATIVADO', 'warn');
   showToast('🚨 Modo Pânico ativado!');
   speak('Modo pânico ativado');
@@ -986,29 +1126,63 @@ document.getElementById('solarGen').oninput = e => {
   document.getElementById('solarLabel').textContent = `${e.target.value} W`;
   saveDB(); updateKPIs();
 };
-document.getElementById('btnToggleEnergy').onclick = () => {
-  layers.energy = !layers.energy;
-  document.querySelector('[data-layer="energy"]').classList.toggle('active', layers.energy);
-};
 document.querySelectorAll('[data-layer]').forEach(btn => {
   btn.onclick = () => {
     const k = btn.dataset.layer;
     layers[k] = !layers[k];
     btn.classList.toggle('active', layers[k]);
+    applyLayers();
   };
 });
-document.getElementById('btnZoomIn').onclick = () => { view.targetScale = Math.min(3, view.targetScale * 1.2); document.getElementById('hudZoom').textContent = Math.round(view.targetScale * 100) + '%'; };
-document.getElementById('btnZoomOut').onclick = () => { view.targetScale = Math.max(0.4, view.targetScale / 1.2); document.getElementById('hudZoom').textContent = Math.round(view.targetScale * 100) + '%'; };
-document.getElementById('btnResetView').onclick = () => { view.x = 80; view.y = 60; view.targetScale = 1; document.getElementById('hudZoom').textContent = '100%'; };
+
+// Câmeras
+function setCamera(pos, target) {
+  camera.position.set(...pos);
+  controls.target.set(...target);
+  controls.update();
+}
+document.getElementById('btnCamTop').onclick = () => setCamera([9, 28, 6.01], [9, 0, 6]);
+document.getElementById('btnCamIso').onclick = () => setCamera([18, 18, 22], [9, 0, 6]);
+document.getElementById('btnCamFront').onclick = () => setCamera([9, 8, 22], [9, 1, 6]);
+document.getElementById('btnCamReset').onclick = () => setCamera([18, 18, 22], [9, 0, 6]);
+document.getElementById('btnNightMode').onclick = () => {
+  const isNight = DB.config.houseMode === 'night';
+  DB.config.houseMode = isNight ? 'home' : 'night';
+  saveDB(); applyHouseMode(DB.config.houseMode);
+  document.getElementById('houseMode').value = DB.config.houseMode;
+  document.getElementById('houseModeBadge').textContent = isNight ? '🏠 Casa' : '🌙 Noturno';
+};
 
 document.getElementById('btnSaveTemplate').onclick = () => { localStorage.setItem('smartHomeTemplate', JSON.stringify(DB)); showToast('💾 Template salvo'); };
 document.getElementById('btnLoadDefault').onclick = () => {
   if (!confirm('Restaurar padrão?')) return;
-  DB = JSON.parse(JSON.stringify(DEFAULT_DB)); saveDB(); renderAll(); showToast('🔄 Padrão restaurado');
+  DB = JSON.parse(JSON.stringify(DEFAULT_DB));
+  saveDB(); buildRooms(); buildDevices(); renderAll(); showToast('🔄 Padrão restaurado');
 };
 document.getElementById('btnClearLogs').onclick = () => { DB.logs = []; saveDB(); renderLogs(); showToast('🧹 Logs limpos'); };
 
 function applyHouseMode(mode) {
+  // Ajusta iluminação global
+  if (mode === 'night' || mode === 'cinema') {
+    ambient.intensity = 0.1;
+    hemi.intensity = 0.15;
+    sun.intensity = 0.15;
+    scene.background = new THREE.Color(0x02040a);
+    scene.fog.color.set(0x02040a);
+  } else if (mode === 'away' || mode === 'eco') {
+    ambient.intensity = 0.35;
+    hemi.intensity = 0.4;
+    sun.intensity = 0.8;
+    scene.background = new THREE.Color(0x0a1020);
+    scene.fog.color.set(0x0a1020);
+  } else {
+    ambient.intensity = 0.4;
+    hemi.intensity = 0.5;
+    sun.intensity = 1.2;
+    scene.background = new THREE.Color(0x05070d);
+    scene.fog.color.set(0x05070d);
+  }
+
   if (mode === 'cinema') runSceneByName('Cinema');
   if (mode === 'night') runSceneByName('Boa Noite');
   if (mode === 'away' || mode === 'vacation') DB.devices.forEach(d => { if (d.type !== 'geladeira') d.state = false; });
@@ -1016,7 +1190,7 @@ function applyHouseMode(mode) {
   if (mode === 'party') DB.devices.forEach(d => {
     if (d.type === 'luz') { d.state = true; d.rgb = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'); }
   });
-  saveDB(); renderDeviceList(); updateKPIs();
+  saveDB(); updateAllDeviceVisuals(); renderDeviceList(); updateKPIs();
 }
 function runSceneByName(part) {
   const sc = DB.scenes.find(s => s.name.toLowerCase().includes(part.toLowerCase()));
@@ -1033,12 +1207,12 @@ setInterval(() => {
       if (d.type === 'sensor-temp') {
         const drift = (Math.random() - 0.5) * 0.3 * speed;
         d.value = Math.min(35, Math.max(16, +(Number(d.value || 24) + drift).toFixed(1)));
+        updateDeviceVisual(d);
       }
-      if (d.type === 'sensor-lux') {
-        d.value = Math.round(Math.max(0, Math.min(1000, Number(d.value || 300) + (Math.random() - 0.5) * 50 * speed)));
+      if (d.type === 'sensor-presenca' && Math.random() < 0.08 * speed) {
+        d.state = !d.state;
+        updateDeviceVisual(d);
       }
-      if (d.type === 'sensor-presenca' && Math.random() < 0.08 * speed) d.state = !d.state;
-      if (d.type === 'sensor-fumaca' && Math.random() < 0.01) d.state = true;
     });
   }
   evaluateRules();
@@ -1079,7 +1253,7 @@ function processVoiceCommand(txt) {
   if (txt.includes('boa noite')) { applyHouseMode('night'); speak('Boa noite'); return; }
   if (txt.includes('tudo desligado') || txt.includes('desligar tudo')) {
     DB.devices.forEach(d => d.state = false);
-    saveDB(); renderDeviceList(); updateKPIs(); speak('Tudo desligado'); return;
+    saveDB(); updateAllDeviceVisuals(); renderDeviceList(); updateKPIs(); speak('Tudo desligado'); return;
   }
   if (txt.includes('quanto') && (txt.includes('gastando') || txt.includes('consumo'))) {
     speak(`O consumo atual é de ${currentTotalPower} watts`); return;
@@ -1088,13 +1262,13 @@ function processVoiceCommand(txt) {
   if (tempMatch && txt.includes('ar')) {
     const temp = +tempMatch[1];
     const ar = DB.devices.find(d => d.type === 'ar' && txt.includes(d.name.toLowerCase().split(' ')[0]));
-    if (ar) { ar.temp = temp; ar.state = true; saveDB(); updateKPIs(); speak(`Ar ajustado para ${temp} graus`); return; }
+    if (ar) { ar.temp = temp; ar.state = true; saveDB(); updateDeviceVisual(ar); updateKPIs(); speak(`Ar ajustado para ${temp} graus`); return; }
   }
   const dimMatch = txt.match(/(\d{1,3})\s*%/);
   if (dimMatch) {
     const val = +dimMatch[1];
     DB.devices.forEach(d => {
-      if (d.type === 'luz' && txt.includes(d.name.toLowerCase().split(' ').slice(-1)[0])) { d.dimmer = val; d.state = true; }
+      if (d.type === 'luz' && txt.includes(d.name.toLowerCase().split(' ').slice(-1)[0])) { d.dimmer = val; d.state = true; updateDeviceVisual(d); }
     });
     saveDB(); updateKPIs(); speak(`Brilho em ${val} por cento`); return;
   }
@@ -1116,6 +1290,109 @@ function processVoiceCommand(txt) {
 }
 
 // ============================================================
+// LOOP DE RENDERIZAÇÃO 3D
+// ============================================================
+let frameCount = 0, fpsTimer = performance.now();
+let time = 0, lastFrame = performance.now();
+
+function animate(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  time += dt;
+
+  frameCount++;
+  if (now - fpsTimer > 500) {
+    const fps = Math.round(frameCount / ((now - fpsTimer) / 1000));
+    frameCount = 0; fpsTimer = now;
+    const el = document.getElementById('hudFps');
+    if (el) el.textContent = fps + ' FPS';
+  }
+
+  // Pulsação das luzes (respiração)
+  deviceMeshes.forEach((entry, id) => {
+    const dev = DB.devices.find(d => d.id === id);
+    if (!dev || !dev.state) return;
+    if (dev.type === 'luz') {
+      const pulse = 0.85 + Math.sin(time * 2 + entry.group.position.x) * 0.15;
+      const intensity = (dev.dimmer || 100) / 100;
+      if (entry.light) entry.light.intensity = intensity * 6 * pulse;
+    }
+    if (dev.type === 'tela') {
+      const flicker = 0.7 + Math.sin(time * 12) * 0.15 + Math.random() * 0.05;
+      if (entry.light) entry.light.intensity = 2.2 * flicker;
+    }
+  });
+
+  // Modo festa: luzes em ritmo
+  if (DB.config.houseMode === 'party') {
+    DB.devices.forEach(d => {
+      if (d.type === 'luz' && d.state) {
+        const entry = deviceMeshes.get(d.id);
+        if (entry && entry.light) {
+          const hue = (time * 0.2 + entry.group.position.x * 0.1) % 1;
+          entry.light.color.setHSL(hue, 1, 0.6);
+          entry.mesh.material.emissive.setHSL(hue, 1, 0.6);
+        }
+      }
+    });
+  }
+
+  // Partículas 3D (água e ar)
+  updateParticles(dt);
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+
+  requestAnimationFrame(animate);
+}
+
+// ============================================================
+// PARTÍCULAS 3D SIMPLES (água caindo / ar soprando)
+// ============================================================
+const particleSystems = [];
+function createWaterParticles(devId) {
+  const count = 30;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 0.2;
+    positions[i * 3 + 1] = Math.random() * 1.2;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 0.2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ color: 0x22d3ee, size: 0.07, transparent: true, opacity: 0.8 });
+  const points = new THREE.Points(geo, mat);
+  points.userData = { devId, type: 'water' };
+  return points;
+}
+
+function updateParticles(dt) {
+  deviceMeshes.forEach((entry, id) => {
+    const dev = DB.devices.find(d => d.id === id);
+    if (!dev) return;
+    if (dev.type === 'agua' && dev.state) {
+      if (!entry.particles) {
+        entry.particles = createWaterParticles(id);
+        entry.group.add(entry.particles);
+      }
+      const pos = entry.particles.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let y = pos.getY(i) - dt * 2.0;
+        if (y < 0) y = 1.2;
+        pos.setY(i, y);
+      }
+      pos.needsUpdate = true;
+    } else if (entry.particles) {
+      entry.group.remove(entry.particles);
+      entry.particles.geometry.dispose();
+      entry.particles.material.dispose();
+      entry.particles = null;
+    }
+  });
+}
+
+// ============================================================
 // INICIALIZAÇÃO
 // ============================================================
 function renderAll() {
@@ -1129,6 +1406,18 @@ function renderAll() {
   document.getElementById('solarGen').value = DB.config.solarGen;
   document.getElementById('solarLabel').textContent = `${DB.config.solarGen} W`;
 }
+
+window.addEventListener('resize', () => {
+  const w = container.clientWidth, h = container.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+});
+
+buildRooms();
+buildDevices();
 renderAll();
-addLog('🏠 Sistema Casa Inteligente v4.0 Canvas iniciado');
-requestAnimationFrame(render);
+applyLayers();
+addLog('🏠 Sistema Casa Inteligente v5.0 3D iniciado');
+requestAnimationFrame(animate);
