@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Casa Inteligente v4 — Digital Twin Canvas</title>
+<title>Casa Inteligente v5 — Gêmeo Digital 3D</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 
@@ -13,7 +21,7 @@
     <div class="logo">🏠</div>
     <div>
       <h1>Casa Inteligente</h1>
-      <span class="subtitle">Digital Twin • v4.0 Canvas Engine</span>
+      <span class="subtitle">Gêmeo Digital 3D • v5.0 WebGL Engine</span>
     </div>
     <span id="houseModeBadge" class="mode-badge">🏠 Casa</span>
   </div>
@@ -43,31 +51,33 @@
 </header>
 
 <main class="layout">
-  <!-- PALCO DO CANVAS -->
   <section class="stage">
-    <canvas id="sceneCanvas"></canvas>
+    <div id="canvas3d"></div>
 
+    <!-- HUD superior -->
     <div class="hud top-left">
-      <button class="hud-btn active" data-layer="grid" title="Grade">⊞</button>
-      <button class="hud-btn active" data-layer="labels" title="Nomes">🏷️</button>
-      <button class="hud-btn" data-layer="energy" title="Fluxo de Energia">⚡</button>
       <button class="hud-btn active" data-layer="glow" title="Iluminação">✨</button>
+      <button class="hud-btn active" data-layer="labels" title="Nomes">🏷️</button>
+      <button class="hud-btn active" data-layer="walls" title="Paredes">🧱</button>
+      <button class="hud-btn active" data-layer="shadows" title="Sombras">🌑</button>
+      <button class="hud-btn" data-layer="energy" title="Energia">⚡</button>
     </div>
 
+    <!-- Câmeras -->
     <div class="hud top-right">
-      <button class="hud-btn" id="btnZoomIn">＋</button>
-      <button class="hud-btn" id="btnZoomOut">－</button>
-      <button class="hud-btn" id="btnResetView">🎯</button>
+      <button class="hud-btn" id="btnCamTop" title="Vista de cima">⬆</button>
+      <button class="hud-btn" id="btnCamIso" title="Isométrica">◈</button>
+      <button class="hud-btn" id="btnCamFront" title="Frontal">◫</button>
+      <button class="hud-btn" id="btnCamReset" title="Resetar">🎯</button>
+      <button class="hud-btn" id="btnNightMode" title="Dia/Noite">🌙</button>
     </div>
 
     <div class="hud bottom-left info-strip">
       <span id="hudFps">60 FPS</span>
-      <span id="hudZoom">100%</span>
-      <span>Arraste dispositivos • Roda = zoom • Fundo = pan</span>
+      <span id="hudHint">Clique num dispositivo • Arraste para orbitar • Roda = zoom • Botão direito = pan</span>
     </div>
 
-    <canvas id="minimap" class="minimap"></canvas>
-
+    <!-- Painel contextual -->
     <div id="selectionPanel" class="selection-panel hidden">
       <div class="sel-header">
         <strong id="selName">—</strong>
@@ -76,14 +86,13 @@
       <div id="selBody"></div>
     </div>
 
+    <!-- Toolbar -->
     <div class="stage-toolbar">
       <button class="btn btn-primary" id="btnAddRoom">➕ Cômodo</button>
       <button class="btn btn-primary" id="btnAddDevice">➕ Dispositivo</button>
-      <button class="btn btn-ghost" id="btnToggleEnergy">⚡ Energia</button>
     </div>
   </section>
 
-  <!-- PAINEL LATERAL -->
   <aside class="control-panel">
     <div class="tabs">
       <button class="tab active" data-tab="devices">Dispositivos</button>
@@ -96,9 +105,7 @@
     </div>
 
     <div id="tab-devices" class="tab-content active">
-      <div class="search-box">
-        <input type="text" id="searchDevice" placeholder="🔍 Buscar dispositivo...">
-      </div>
+      <div class="search-box"><input type="text" id="searchDevice" placeholder="🔍 Buscar dispositivo..."></div>
       <div id="deviceList" class="device-list"></div>
     </div>
 
@@ -120,9 +127,7 @@
       <div class="energy-summary" id="energySummary"></div>
       <canvas id="energyChart" width="320" height="140"></canvas>
       <div class="solar-controls">
-        <label style="display:flex;align-items:center;gap:6px;flex:1">
-          Solar: <input type="range" id="solarGen" min="0" max="6000" step="100" value="1200">
-        </label>
+        <label style="display:flex;align-items:center;gap:6px;flex:1">Solar: <input type="range" id="solarGen" min="0" max="6000" step="100" value="1200"></label>
         <span id="solarLabel">1200 W</span>
       </div>
       <div id="energyByRoom" class="device-list"></div>
@@ -172,10 +177,10 @@
     <label>Nome: <input type="text" id="roomName"></label>
     <label>Ícone: <input type="text" id="roomIcon" value="🏠" maxlength="2"></label>
     <div class="row">
-      <label>X: <input type="number" id="roomX" value="40"></label>
-      <label>Y: <input type="number" id="roomY" value="40"></label>
+      <label>X (m): <input type="number" id="roomX" value="40"></label>
+      <label>Z (m): <input type="number" id="roomY" value="40"></label>
       <label>Largura: <input type="number" id="roomW" value="260"></label>
-      <label>Altura: <input type="number" id="roomH" value="180"></label>
+      <label>Profund.: <input type="number" id="roomH" value="180"></label>
     </div>
     <div class="modal-actions">
       <button id="saveRoom" class="btn btn-primary">Salvar</button>
@@ -199,9 +204,7 @@
         <option value="cortina">🪟 Cortina</option>
         <option value="porta">🚪 Porta / Portão</option>
         <option value="sensor-temp">🌡️ Sensor Temperatura</option>
-        <option value="sensor-lux">☀️ Sensor Luminosidade</option>
         <option value="sensor-presenca">📡 Sensor Presença</option>
-        <option value="sensor-fumaca">🔥 Sensor Fumaça</option>
         <option value="solar">☀️ Painel Solar</option>
         <option value="carro">🚗 Carregador EV</option>
       </select>
@@ -209,7 +212,7 @@
     <label>Potência (W): <input type="number" id="devPower" value="60"></label>
     <div class="row">
       <label>Pos X: <input type="number" id="devX" value="40"></label>
-      <label>Pos Y: <input type="number" id="devY" value="60"></label>
+      <label>Pos Z: <input type="number" id="devY" value="60"></label>
     </div>
     <div class="modal-actions">
       <button id="saveDevice" class="btn btn-primary">Salvar</button>
@@ -281,6 +284,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js" defer></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
