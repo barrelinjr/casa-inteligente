@@ -2,7 +2,7 @@
 html, body { height: 100%; overflow: hidden; }
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: radial-gradient(circle at 20% 0%, #0b1220 0%, #05070d 100%);
+  background: #05070d;
   color: #e2e8f0;
   -webkit-font-smoothing: antialiased;
 }
@@ -16,7 +16,6 @@ button, select, input { font-family: inherit; }
   border-bottom: 1px solid rgba(51,65,85,0.6);
   backdrop-filter: blur(12px);
   gap: 12px; flex-wrap: wrap;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
   z-index: 10; position: relative;
 }
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -38,7 +37,7 @@ button, select, input { font-family: inherit; }
 .kpi {
   background: rgba(15,23,42,0.7); border: 1px solid rgba(51,65,85,0.7);
   border-radius: 8px; padding: 4px 10px; min-width: 72px;
-  display: flex; flex-direction: column; backdrop-filter: blur(6px);
+  display: flex; flex-direction: column;
 }
 .kpi span { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; }
 .kpi strong { font-size: 0.82rem; color: #38bdf8; }
@@ -50,7 +49,7 @@ button, select, input { font-family: inherit; }
   transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   display: inline-flex; align-items: center; gap: 4px;
 }
-.btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+.btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
 .btn-primary:hover { transform: translateY(-1px); }
 .btn-ghost { background: rgba(51,65,85,0.6); color: #cbd5e1; border: 1px solid rgba(71,85,105,0.6); }
 .btn-ghost:hover { background: rgba(71,85,105,0.8); color: #fff; }
@@ -70,10 +69,10 @@ button, select, input { font-family: inherit; }
 /* LAYOUT */
 .layout { display: grid; grid-template-columns: 1fr 380px; height: calc(100vh - 62px); }
 
-/* CANVAS STAGE */
+/* STAGE 3D */
 .stage { position: relative; overflow: hidden; background: #05070d; }
-#sceneCanvas { display: block; width: 100%; height: 100%; cursor: grab; }
-#sceneCanvas:active { cursor: grabbing; }
+#canvas3d { width: 100%; height: 100%; }
+#canvas3d canvas { display: block; }
 
 .stage-toolbar {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -98,15 +97,9 @@ button, select, input { font-family: inherit; }
   gap: 12px; backdrop-filter: blur(8px);
 }
 .info-strip span { font-family: monospace; }
-.minimap {
-  position: absolute; bottom: 16px; right: 16px;
-  width: 180px; height: 120px; border-radius: 10px;
-  background: rgba(15,23,42,0.85); border: 1px solid rgba(51,65,85,0.8);
-  backdrop-filter: blur(8px); z-index: 5;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-}
+
 .selection-panel {
-  position: absolute; top: 12px; right: 180px;
+  position: absolute; top: 12px; right: 220px;
   background: rgba(15,23,42,0.95); border: 1px solid rgba(56,189,248,0.35);
   border-radius: 12px; padding: 12px; width: 240px; z-index: 6;
   box-shadow: 0 8px 32px rgba(0,0,0,0.5); backdrop-filter: blur(12px);
@@ -126,7 +119,7 @@ button, select, input { font-family: inherit; }
 /* PAINEL LATERAL */
 .control-panel {
   background: rgba(11,18,32,0.95); border-left: 1px solid rgba(51,65,85,0.6);
-  display: flex; flex-direction: column; backdrop-filter: blur(12px); overflow: hidden;
+  display: flex; flex-direction: column; overflow: hidden;
 }
 .tabs { display: flex; border-bottom: 1px solid rgba(51,65,85,0.6); overflow-x: auto; }
 .tab {
@@ -152,10 +145,7 @@ button, select, input { font-family: inherit; }
   border: 1px solid rgba(51,65,85,0.6); transition: all 0.2s;
 }
 .device-card:hover { border-color: rgba(56,189,248,0.5); }
-.device-card.active {
-  border-color: rgba(34,197,94,0.6);
-  background: linear-gradient(90deg, rgba(20,83,45,0.25), rgba(15,23,42,0.8));
-}
+.device-card.active { border-color: rgba(34,197,94,0.6); background: linear-gradient(90deg, rgba(20,83,45,0.25), rgba(15,23,42,0.8)); }
 .device-card .info { display: flex; flex-direction: column; min-width: 0; }
 .device-card .name { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .device-card .room { font-size: 0.66rem; color: #64748b; }
@@ -194,7 +184,6 @@ button, select, input { font-family: inherit; }
   border: 1px solid rgba(51,65,85,0.8);
   width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 10px;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
 }
 .modal-content h2 { font-size: 1rem; }
 .modal-content label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: #cbd5e1; }
@@ -257,5 +246,5 @@ button, select, input { font-family: inherit; }
 @media (max-width: 960px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
   .control-panel { border-left: none; border-top: 1px solid rgba(51,65,85,0.6); }
-  .kpis, .minimap { display: none; }
+  .kpis { display: none; }
 }
