@@ -1,0 +1,280 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+  min-height: 100vh;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  background: linear-gradient(90deg, #1e293b, #0f172a);
+  border-bottom: 1px solid #334155;
+}
+.topbar h1 { font-size: 1.3rem; }
+
+.controls { display: flex; gap: 10px; align-items: center; }
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.btn-voice { background: #22c55e; color: #fff; }
+.btn-voice:hover { background: #16a34a; }
+.btn-voice.listening { background: #ef4444; animation: pulse 1s infinite; }
+.btn-off { background: #475569; color: #fff; }
+.btn-off:hover { background: #334155; }
+
+.clock {
+  font-family: monospace;
+  font-size: 1rem;
+  background: #1e293b;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+  50% { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
+}
+
+/* ===== LAYOUT ===== */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 16px;
+  padding: 16px;
+  height: calc(100vh - 70px);
+}
+
+.house-panel {
+  background: #0b1220;
+  border-radius: 12px;
+  border: 1px solid #334155;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#houseSvg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+/* ===== ELEMENTOS DA CASA ===== */
+.room-label {
+  fill: #94a3b8;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.device {
+  cursor: pointer;
+  transition: all 0.3s ease;
+  stroke: #64748b;
+  stroke-width: 1.5;
+  fill: #334155;
+}
+.device:hover { stroke: #38bdf8; stroke-width: 3; }
+
+/* Luz apagada = cinza | acesa = amarelo brilhante */
+.luz { fill: #475569; }
+.luz.on {
+  fill: #fde047;
+  filter: drop-shadow(0 0 12px #fde047) drop-shadow(0 0 24px #facc15);
+  animation: glow 1.5s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { filter: drop-shadow(0 0 8px #fde047); }
+  to   { filter: drop-shadow(0 0 20px #fde047); }
+}
+
+/* TV / telas */
+.tela { fill: #1e293b; }
+.tela.on {
+  fill: #0ea5e9;
+  filter: drop-shadow(0 0 10px #0ea5e9);
+  animation: flicker 2s infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+
+/* Ar-condicionado */
+.ar { fill: #475569; }
+.ar.on {
+  fill: #38bdf8;
+  filter: drop-shadow(0 0 10px #38bdf8);
+}
+
+/* Eletrodomésticos */
+.eletro { fill: #475569; }
+.eletro.on {
+  fill: #f97316;
+  filter: drop-shadow(0 0 8px #f97316);
+}
+
+/* Água / torneiras */
+.agua { fill: #475569; }
+.agua.on {
+  fill: #22d3ee;
+  filter: drop-shadow(0 0 10px #22d3ee);
+  animation: waterPulse 1s infinite;
+}
+@keyframes waterPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* Cortinas */
+.cortina { fill: #475569; }
+.cortina.on {
+  fill: #a78bfa;
+  filter: drop-shadow(0 0 8px #a78bfa);
+}
+
+/* Portão */
+.porta { fill: #475569; }
+.porta.on {
+  fill: #4ade80;
+  filter: drop-shadow(0 0 10px #4ade80);
+}
+
+/* ===== PAINEL DE CONTROLES ===== */
+.control-panel {
+  background: #0b1220;
+  border-radius: 12px;
+  border: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.search-box { padding: 12px; border-bottom: 1px solid #334155; }
+.search-box input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  outline: none;
+}
+.search-box input:focus { border-color: #38bdf8; }
+
+.device-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.device-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e293b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  transition: all 0.2s;
+}
+.device-card:hover { border-color: #38bdf8; }
+.device-card.active { border-color: #22c55e; background: #14532d33; }
+.device-card .info { display: flex; flex-direction: column; gap: 2px; }
+.device-card .name { font-size: 0.9rem; font-weight: 600; }
+.device-card .room { font-size: 0.75rem; color: #94a3b8; }
+
+/* Switch */
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: #475569;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+.switch.on { background: #22c55e; }
+.switch.on::after { transform: translateX(20px); }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #1e293b;
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 1000;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== MODAL VOZ ===== */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal.hidden { display: none; }
+.modal-content {
+  background: #1e293b;
+  padding: 32px;
+  border-radius: 16px;
+  text-align: center;
+  border: 1px solid #334155;
+  min-width: 320px;
+}
+.modal-content h2 { margin-bottom: 12px; }
+.modal-content p { color: #94a3b8; margin-bottom: 20px; }
+.btn-close {
+  background: #475569;
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: 8px;
+}
+
+/* Responsivo */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .house-panel { height: 60vh; }
+}
